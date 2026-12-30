@@ -1,0 +1,51 @@
+﻿commit 151e78a57aba0d992fc2b09d12a39b220e815809
+Author: Your Name <ducanhcualo2403@gmail.com>
+Date:   Wed Dec 30 10:35:14 2026 +0700
+
+    fix: address confirmed review findings and add tests
+
+ server/index.js           | 19 ++++++++++----
+ src/RoomsView.jsx         | 63 +++++++++++++++++++++++++++++++++--------------
+ src/styles.css            | 14 +++++++++++
+ tests/booking.api.test.js | 59 ++++++++++++++++++++++++++++++++++++++++++++
+ 4 files changed, 132 insertions(+), 23 deletions(-)
+
+commit 31f822241a088d7e0943b0759a4148438cd6f2e6
+Author: Your Name <ducanhcualo2403@gmail.com>
+Date:   Wed Dec 30 10:24:34 2026 +0700
+
+    feat: filter rooms by capacity
+
+ server/index.js   | 19 +++++++++++++-
+ src/RoomsView.jsx | 77 +++++++++++++++++++++++++++++++++++++++++++++++--------
+ src/styles.css    | 35 +++++++++++++++++++++++++
+ 3 files changed, 120 insertions(+), 11 deletions(-)
+
+commit 76246ff0149d213760e1d52d360a74c04cc078de
+Author: Your Name <ducanhcualo2403@gmail.com>
+Date:   Wed Dec 30 10:20:55 2026 +0700
+
+    chore: starting point
+
+ .gitignore                |    3 +
+ AGENTS.md                 |   14 +
+ docs/feature-request.md   |    3 +
+ index.html                |   12 +
+ package-lock.json         | 1792 +++++++++++++++++++++++++++++++++++++++++++++
+ package.json              |   23 +
+ server/db.js              |   31 +
+ server/index.js           |  301 ++++++++
+ src/App.jsx               |   51 ++
+ src/BookingForm.jsx       |  243 ++++++
+ src/DateField.jsx         |   31 +
+ src/MyBookingsView.jsx    |  160 ++++
+ src/RoomsView.jsx         |   88 +++
+ src/date.js               |   50 ++
+ src/main.jsx              |    5 +
+ src/styles.css            |  428 +++++++++++
+ tests/booking.api.test.js |  625 ++++++++++++++++
+ tests/date.test.js        |   60 ++
+ tests/safety.api.test.js  |   59 ++
+ tests/server-helper.js    |   56 ++
+ vite.config.js            |    4 +
+ 21 files changed, 4039 insertions(+)
