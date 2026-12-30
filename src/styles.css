@@ -101,6 +101,7 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-height: 40px;
   background-color: var(--surface);
   border: 1px solid #d1d5db;
   border-radius: 8px;
@@ -124,7 +125,19 @@ body {
   background-color: var(--surface);
 }
 
+.capacity-filter-input:focus-visible {
+  outline: 2px solid #9ca3af;
+  outline-offset: 1px;
+}
+
 .capacity-filter-input.is-invalid {
+  border-color: var(--primary);
+}
+
+.capacity-filter-input.is-invalid:focus,
+.capacity-filter-input.is-invalid:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
   border-color: var(--primary);
 }
 
@@ -136,6 +149,7 @@ body {
 }
 
 .date-pill {
+  min-height: 40px;
   background-color: var(--surface);
   border: 1px solid #d1d5db;
   border-radius: 8px;

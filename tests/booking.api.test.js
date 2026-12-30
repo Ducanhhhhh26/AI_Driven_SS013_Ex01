@@ -622,4 +622,63 @@ describe('Booking API', () => {
       assert.equal(after.endTime, target.endTime);
     }
   });
+
+  it('filters rooms by minCapacity/capacity and preserves bookedSlots', async () => {
+    const allRes = await api('/api/rooms?date=2027-03-15');
+    assert.equal(allRes.status, 200);
+    assert.equal(allRes.body.length, 3);
+
+    const emptyParamRes = await api('/api/rooms?date=2027-03-15&minCapacity=');
+    assert.equal(emptyParamRes.status, 200);
+    assert.equal(emptyParamRes.body.length, 3);
+
+    const filter8 = await api('/api/rooms?date=2027-03-15&minCapacity=8');
+    assert.equal(filter8.status, 200);
+    assert.deepEqual(
+      filter8.body.map((r) => r.name),
+      ['Phòng Trúc', 'Phòng Mai'],
+    );
+    assert.ok(Array.isArray(filter8.body[0].bookedSlots));
+
+    const boundary6 = await api('/api/rooms?date=2027-03-15&minCapacity=6');
+    assert.equal(boundary6.status, 200);
+    assert.equal(boundary6.body.length, 3);
+
+    const boundary20 = await api('/api/rooms?date=2027-03-15&minCapacity=20');
+    assert.equal(boundary20.status, 200);
+    assert.deepEqual(
+      boundary20.body.map((r) => r.name),
+      ['Phòng Mai'],
+    );
+
+    const tooLarge = await api('/api/rooms?date=2027-03-15&minCapacity=50');
+    assert.equal(tooLarge.status, 200);
+    assert.deepEqual(tooLarge.body, []);
+
+    const fallbackCap = await api('/api/rooms?date=2027-03-15&minCapacity=&capacity=8');
+    assert.equal(fallbackCap.status, 200);
+    assert.deepEqual(
+      fallbackCap.body.map((r) => r.name),
+      ['Phòng Trúc', 'Phòng Mai'],
+    );
+  });
+
+  it('rejects invalid minCapacity/capacity query values with 400 and Vietnamese message', async () => {
+    const invalidQueries = [
+      '/api/rooms?date=2027-03-15&minCapacity=-5',
+      '/api/rooms?date=2027-03-15&minCapacity=0',
+      '/api/rooms?date=2027-03-15&minCapacity=abc',
+      '/api/rooms?date=2027-03-15&minCapacity=8.5',
+      '/api/rooms?date=2027-03-15&minCapacity=99999999999999999999',
+      '/api/rooms?date=2027-03-15&minCapacity=&capacity=abc',
+      '/api/rooms?date=2027-03-15&minCapacity=8&minCapacity=abc',
+    ];
+
+    for (const query of invalidQueries) {
+      const res = await api(query);
+      assert.equal(res.status, 400, `Expected 400 for ${query}`);
+      assert.equal(typeof res.body.error, 'string');
+      assert.match(res.body.error, /số nguyên dương/i);
+    }
+  });
 });

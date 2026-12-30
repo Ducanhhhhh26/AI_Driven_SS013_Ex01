@@ -80,13 +80,22 @@ createServer(async (request, response) => {
   }
   if (request.method === 'GET' && url.pathname === '/api/rooms') {
     const date = url.searchParams.get('date');
-    const rawMinCapacity = url.searchParams.has('minCapacity')
-      ? url.searchParams.get('minCapacity')
-      : url.searchParams.get('capacity');
+    const minCapValues = url.searchParams
+      .getAll('minCapacity')
+      .map((value) => value.trim())
+      .filter((value) => value !== '');
+    const capValues = url.searchParams
+      .getAll('capacity')
+      .map((value) => value.trim())
+      .filter((value) => value !== '');
+    const rawValues = minCapValues.length > 0 ? minCapValues : capValues;
 
     let minCapacity = null;
-    if (rawMinCapacity !== null && rawMinCapacity.trim() !== '') {
-      const trimmed = rawMinCapacity.trim();
+    if (rawValues.length > 1) {
+      return send(response, 400, {error: 'Số người dự họp phải là số nguyên dương'});
+    }
+    if (rawValues.length === 1) {
+      const trimmed = rawValues[0];
       const parsed = Number(trimmed);
       if (!/^\d+$/.test(trimmed) || !Number.isSafeInteger(parsed) || parsed < 1) {
         return send(response, 400, {error: 'Số người dự họp phải là số nguyên dương'});

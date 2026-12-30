@@ -19,29 +19,41 @@ function parseCapacityFilter(rawValue) {
 export default function RoomsView({onBookRoom}) {
   const [date, setDate] = useState('2027-03-15');
   const [capacityInput, setCapacityInput] = useState('');
+  const [debouncedCapacity, setDebouncedCapacity] = useState('');
   const [rooms, setRooms] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [fetchError, setFetchError] = useState('');
 
   const capacityCheck = parseCapacityFilter(capacityInput);
+  const displayError = !capacityCheck.valid ? capacityCheck.error : fetchError;
 
   useEffect(() => {
     if (!capacityCheck.valid) {
-      setLoading(false);
-      setError(capacityCheck.error);
+      return undefined;
+    }
+    const timer = setTimeout(() => {
+      setDebouncedCapacity(capacityCheck.value);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [capacityCheck.valid, capacityCheck.value]);
+
+  useEffect(() => {
+    if (!capacityCheck.valid) {
       return undefined;
     }
 
+    const controller = new AbortController();
     let cancelled = false;
     setLoading(true);
-    setError('');
+    setFetchError('');
 
     const params = new URLSearchParams({date});
-    if (capacityCheck.value) {
-      params.set('minCapacity', capacityCheck.value);
+    if (debouncedCapacity) {
+      params.set('minCapacity', debouncedCapacity);
     }
 
-    fetch(`/api/rooms?${params.toString()}`)
+    fetch(`/api/rooms?${params.toString()}`, {signal: controller.signal})
       .then(async (response) => {
         const data = await response.json().catch(() => null);
         if (!response.ok) {
@@ -53,10 +65,15 @@ export default function RoomsView({onBookRoom}) {
         return data;
       })
       .then((data) => {
-        if (!cancelled) setRooms(data);
+        if (!cancelled) {
+          setRooms(data);
+          setHasLoaded(true);
+        }
       })
       .catch((err) => {
-        if (!cancelled) setError(err.message || 'Không tải được danh sách phòng');
+        if (!cancelled && err.name !== 'AbortError') {
+          setFetchError(err.message || 'Không tải được danh sách phòng');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -64,8 +81,13 @@ export default function RoomsView({onBookRoom}) {
 
     return () => {
       cancelled = true;
+      controller.abort();
     };
-  }, [date, capacityCheck.valid, capacityCheck.value, capacityCheck.error]);
+  }, [date, capacityCheck.valid, debouncedCapacity]);
+
+  const showInitialLoading = !displayError && loading && !hasLoaded;
+  const showEmptyState = !displayError && !loading && rooms.length === 0;
+  const showRoomGrid = !displayError && !showInitialLoading && rooms.length > 0;
 
   return (
     <section className="page-section">
@@ -91,24 +113,29 @@ export default function RoomsView({onBookRoom}) {
             placeholder="Tất cả"
             aria-label="Lọc theo số người dự họp"
             aria-invalid={!capacityCheck.valid}
+            aria-describedby={!capacityCheck.valid ? 'capacity-filter-error' : undefined}
           />
         </label>
       </div>
 
-      {error && (
-        <p className="feedback error" role="alert">
-          {error}
+      {displayError && (
+        <p id="capacity-filter-error" className="feedback error" role="alert">
+          {displayError}
         </p>
       )}
 
-      {!error && loading && <p className="muted-text">Đang tải danh sách phòng...</p>}
+      {showInitialLoading && <p className="muted-text">Đang tải danh sách phòng...</p>}
 
-      {!error && !loading && rooms.length === 0 && (
-        <p className="muted-text">Không có phòng họp nào phù hợp với số người dự họp đã chọn.</p>
+      {showEmptyState && (
+        <p className="muted-text">
+          {debouncedCapacity
+            ? 'Không có phòng họp nào phù hợp với số người dự họp đã chọn.'
+            : 'Chưa có phòng họp nào.'}
+        </p>
       )}
 
-      {!error && !loading && rooms.length > 0 && (
-        <div className="card-grid">
+      {showRoomGrid && (
+        <div className="card-grid" aria-busy={loading}>
           {rooms.map((room) => {
             const slots = room.bookedSlots || [];
             return (
